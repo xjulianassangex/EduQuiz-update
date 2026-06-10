@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0a0a0f">
+<title>EduQuiz Ultimate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Splash Screen -->
+<div id="splash-screen">
+  <div class="splash-logo">EduQuiz</div>
+  <div class="splash-sub">Ultimate</div>
+  <div class="splash-loader"><div class="splash-loader-fill"></div></div>
+</div>
+
+<!-- Animated Background -->
+<canvas id="bg-canvas"></canvas>
+<div class="bg-blobs">
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+</div>
+
+<!-- Confetti Canvas -->
+<canvas id="confetti-canvas"></canvas>
+
+<!-- Toast Container -->
+<div id="toast-container"></div>
+
+<!-- XP Float Container -->
+<div id="xp-float-container"></div>
+
+<!-- Countdown Overlay -->
+<div id="countdown-screen">
+  <div id="countdown-number" class="countdown-number">3</div>
+</div>
+
+<!-- Level Up Overlay -->
+<div id="levelup-overlay">
+  <div class="levelup-content">
+    <div style="font-size:4rem;margin-bottom:16px;">⬆️</div>
+    <div class="levelup-text" data-i18n="levelUp">LEVEL UP!</div>
+    <div id="levelup-new" style="font-size:1.5rem;margin-top:12px;color:var(--text-secondary)"></div>
+    <button class="btn btn-primary btn-lg mt-24" onclick="App.closeLevelUp()" data-i18n="awesome">Awesome!</button>
+  </div>
+</div>
+
+<!-- Achievement Popup Container -->
+<div id="achievement-popup-container"></div>
+
+<!-- App -->
+<div id="app">
+
+  <!-- ===================== AUTH SCREENS ===================== -->
+  <div id="screen-login" class="screen">
+    <div class="auth-container">
+      <div class="auth-card glass-card-lg">
+        <div class="auth-logo">🎓 EduQuiz</div>
+        <div class="auth-subtitle" data-i18n="authWelcome">Welcome back! Sign in to continue.</div>
+        <div class="form-group">
+          <label class="form-label" data-i18n="email">Email</label>
+          <input type="email" id="login-email" class="form-input" data-i18n-placeholder="emailPlaceholder">
+        </div>
+        <div class="form-group">
+          <label class="form-label" data-i18n="password">Password</label>
+          <input type="password" id="login-password" class="form-input" data-i18n-placeholder="passwordPlaceholder">
+        </div>
+        <div class="flex items-center gap-8 mb-16">
+          <input type="checkbox" id="remember-me" style="accent-color:white;width:16px;height:16px;">
+          <label for="remember-me" style="font-size:0.85rem;cursor:pointer;" data-i18n="rememberMe">Remember Me</label>
+        </div>
+        <button class="btn btn-primary btn-full btn-lg" onclick="Auth.login()" data-i18n="signIn">Sign In</button>
+        <div class="auth-divider" data-i18n="or">or</div>
+        <button class="btn btn-secondary btn-full" onclick="Auth.guestLogin()" data-i18n="continueGuest">Continue as Guest</button>
+        <div class="auth-switch">
+          <span data-i18n="noAccount">Don't have an account?</span>
+          <a onclick="App.showScreen('screen-register')" data-i18n="signUp"> Sign Up</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="screen-register" class="screen">
+    <div class="auth-container">
+      <div class="auth-card glass-card-lg">
+        <div class="auth-logo">🎓 EduQuiz</div>
+        <div class="auth-subtitle" data-i18n="createAccount">Create your account</div>
+        <div class="form-group">
+          <label class="form-label" data-i18n="username">Username</label>
+          <input type="text" id="reg-username" class="form-input" data-i18n-placeholder="usernamePlaceholder">
+        </div>
+        <div class="form-group">
+          <label class="form-label" data-i18n="email">Email</label>
+          <input type="email" id="reg-email" class="form-input" data-i18n-placeholder="emailPlaceholder">
+        </div>
+        <div class="form-group">
+          <label class="form-label" data-i18n="password">Password</label>
+          <input type="password" id="reg-password" class="form-input" data-i18n-placeholder="passwordPlaceholder">
+        </div>
+        <div class="form-group">
+          <label class="form-label" data-i18n="confirmPassword">Confirm Password</label>
+          <input type="password" id="reg-confirm" class="form-input" data-i18n-placeholder="confirmPlaceholder">
+        </div>
+        <button class="btn btn-primary btn-full btn-lg" onclick="Auth.register()" data-i18n="createAccount">Create Account</button>
+        <div class="auth-switch">
+          <span data-i18n="haveAccount">Already have an account?</span>
+          <a onclick="App.showScreen('screen-login')" data-i18n="signIn"> Sign In</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== HOME SCREEN ===================== -->
+  <div id="screen-home" class="screen">
+    <div class="header">
+      <div class="header-logo" onclick="App.showScreen('screen-home')">🎓 EduQuiz</div>
+      <div class="header-actions">
+        <div class="header-xp" onclick="App.showScreen('screen-profile')">
+          <span id="header-level-badge">Lv.1</span>
+          <div class="xp-bar-mini"><div class="xp-bar-fill-mini" id="header-xp-fill"></div></div>
+          <span id="header-xp-text">0 XP</span>
+        </div>
+        <button class="btn btn-secondary btn-sm" id="theme-toggle-btn" onclick="App.toggleTheme()">🌙</button>
+        <button class="btn btn-secondary btn-sm" id="lang-btn" onclick="App.cycleLang()">EN</button>
+        <div class="avatar-btn" onclick="App.showScreen('screen-profile')" id="header-avatar">👤</div>
+      </div>
+    </div>
+
+    <div class="home-hero">
+      <h1 data-i18n="heroTitle">Learn. Play. Conquer.</h1>
+      <p data-i18n="heroDesc">Master any subject with AI-powered quizzes, daily missions, and epic battles.</p>
+      <button class="btn btn-primary btn-xl floating" onclick="App.showScreen('screen-quizzes')" data-i18n="startPlaying">Start Playing</button>
+    </div>
+
+    <div class="home-stats">
+      <div class="glass-card stat-card">
+        <div class="stat-value" id="home-stat-quizzes">0</div>
+        <div class="stat-label" data-i18n="quizzes">Quizzes</div>
+      </div>
+      <div class="glass-card stat-card">
+        <div class="stat-value" id="home-stat-xp">0</div>
+        <div class="stat-label">XP</div>
+      </div>
+      <div class="glass-card stat-card">
+        <div class="stat-value" id="home-stat-streak">0</div>
+        <div class="stat-label" data-i18n="streak">Streak</div>
+      </div>
+    </div>
+
+    <!-- Daily Missions Preview -->
+    <div class="content-wrap mt-24 section-gap">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+        <h3 style="font-weight:800;" data-i18n="dailyMissions">Daily Missions</h3>
+        <button class="btn btn-secondary btn-sm" onclick="App.showScreen('screen-missions')" data-i18n="viewAll">View All</button>
+      </div>
+      <div id="home-missions-preview" class="flex flex-col gap-8"></div>
+    </div>
+
+    <div class="home-actions section-gap">
+      <div class="glass-card action-card" onclick="App.showScreen('screen-quizzes')">
+        <span class="action-icon">📚</span>
+        <div class="action-title" data-i18n="myQuizzes">My Quizzes</div>
+        <div class="action-desc" data-i18n="myQuizzesDesc">Play & manage your collection</div>
+      </div>
+      <div class="glass-card action-card" onclick="App.showScreen('screen-create')">
+        <span class="action-icon">✏️</span>
+        <div class="action-title" data-i18n="createQuiz">Create Quiz</div>
+        <div class="action-desc" data-i18n="createQuizDesc">Build your own quiz</div>
+      </div>
+      <div class="glass-card action-card" onclick="App.showScreen('screen-ai-gen')">
+        <span class="action-icon">🤖</span>
+        <div class="action-title" data-i18n="aiGenerator">AI Generator</div>
+        <div class="action-desc" data-i18n="aiGeneratorDesc">Create quizzes with AI</div>
+      </div>
+      <div class="glass-card action-card" onclick="App.showScreen('screen-missions')">
+        <span class="action-icon">🎯</span>
+        <div class="action-title" data-i18n="missions">Missions</div>
+        <div class="action-desc" data-i18n="missionsDesc">Daily challenges</div>
+      </div>
+      <div class="glass-card action-card" onclick="App.showScreen('screen-shop')">
+        <span class="action-icon">🛒</span>
+        <div class="action-title" data-i18n="shop">Shop</div>
+        <div class="action-desc" data-i18n="shopDesc">Spend your XP</div>
+      </div>
+      <div class="glass-card action-card" onclick="App.showScreen('screen-leaderboard')">
+        <span class="action-icon">🏆</span>
+        <div class="action-title" data-i18n="leaderboard">Leaderboard</div>
+        <div class="action-desc" data-i18n="leaderboardDesc">See top players</div>
+      </div>
+      <div class="glass-card action-card" onclick="App.showScreen('screen-achievements')">
+        <span class="action-icon">🏅</span>
+        <div class="action-title" data-i18n="achievements">Achievements</div>
+        <div class="action-desc" data-i18n="achievementsDesc">Your milestones</div>
+      </div>
+      <div class="glass-card action-card" onclick="App.showScreen('screen-analytics')">
+        <span class="action-icon">📊</span>
+        <div class="action-title" data-i18n="analytics">Analytics</div>
+        <div class="action-desc" data-i18n="analyticsDesc">Track your progress</div>
+      </div>
+      <div class="glass-card action-card" onclick="App.showScreen('screen-multiplayer')">
+        <span class="action-icon">⚔️</span>
+        <div class="action-title" data-i18n="multiplayer">Multiplayer</div>
+        <div class="action-desc" data-i18n="multiplayerDesc">Battle other players</div>
+      </div>
+      <div class="glass-card action-card" onclick="App.showScreen('screen-mistakes')">
+        <span class="action-icon">🔁</span>
+        <div class="action-title" data-i18n="repeatMistakes">Repeat Mistakes</div>
+        <div class="action-desc" data-i18n="repeatMistakesDesc">Review your errors</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== QUIZ LIST ===================== -->
+  <div id="screen-quizzes" class="screen">
+    <div class="header">
+      <button class="btn btn-secondary btn-sm" onclick="App.goBack()">← <span data-i18n="back">Back</span></button>
+      <div class="header-logo">📚 <span data-i18n="myQuizzes">My Quizzes</span></div>
+      <button class="btn btn-primary btn-sm" onclick="App.showScreen('screen-create')" data-i18n="create">+ Create</button>
+    </div>
+
+    <div class="page-title">
+      <h2 data-i18n="myQuizzes">My Quizzes</h2>
+      <p data-i18n="myQuizzesDesc">Play & manage your collection</p>
+    </div>
+
+    <!-- Search & Filter -->
+    <div class="content-wrap mb-16">
+      <div class="flex gap-8" style="flex-wrap:wrap;">
+        <input type="text" id="quiz-search" class="form-input" style="flex:1;min-width:200px;" data-i18n-placeholder="searchQuizzes" oninput="QuizManager.renderList()">
+        <select id="quiz-filter-cat" class="form-input" style="width:auto;" onchange="QuizManager.renderList()">
+          <option value="" data-i18n="allCategories">All Categories</option>
+          <option value="Science">Science</option>
+          <option value="History">History</option>
+          <option value="Math">Math</option>
+          <option value="Language">Language</option>
+          <option value="Geography">Geography</option>
+          <option value="Technology">Technology</option>
+          <option value="Art">Art</option>
+          <option value="Music">Music</option>
+          <option value="Sports">Sports</option>
+          <option value="General">General</option>
+        </select>
+        <select id="quiz-filter-diff" class="form-input" style="width:auto;" onchange="QuizManager.renderList()">
+          <option value="" data-i18n="allDifficulties">All Difficulties</option>
+          <option value="Easy">Easy</option>
+          <option value="Medium">Medium</option>
+          <option value="Hard">Hard</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="quiz-list" class="quiz-grid"></div>
+  </div>
+
+  <!-- ===================== CREATE/EDIT QUIZ ===================== -->
+  <div id="screen-create" class="screen">
+    <div class="header">
+      <button class="btn btn-secondary btn-sm" onclick="App.goBack()">← <span data-i18n="back">Back</span></button>
+      <div class="header-logo" id="create-header-title">✏️ <span data-i18n="createQuiz">Create Quiz</span></div>
+      <button class="btn btn-primary btn-sm" onclick="QuizEditor.save()" data-i18n="save">Save</button>
+    </div>
+
+    <div class="content-wrap">
+      <div class="page-title" style="padding-left:0;padding-right:0;">
+        <h2 id="create-page-title" data-i18n="createQuiz">Create Quiz</h2>
+      </div>
+
+      <!-- Quiz Meta -->
+      <div class="glass-card-lg" style="padding:24px;margin-bottom:20px;">
+        <div class="form-group">
+          <label class="form-label" data-i18n="quizTitle">Quiz Title</label>
+          <input type="text" id="quiz-title-input" class="form-input" data-i18n-placeholder="quizTitlePlaceholder">
+        </div>
+        <div class="form-group">
+          <label class="form-label" data-i18n="description">Description</label>
+          <textarea id="quiz-desc-input" class="form-input" rows="2" data-i18n-placeholder="descPlaceholder"></textarea>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" data-i18n="category">Category</label>
+            <select id="quiz-cat-input" class="form-input">
+              <option value="Science">Science</option>
+              <option value="History">History</option>
+              <option value="Math">Math</option>
+              <option value="Language">Language</option>
+              <option value="Geography">Geography</option>
+              <option value="Technology">Technology</option>
+              <option value="Art">Art</option>
+              <option value="Music">Music</option>
+              <option value="Sports">Sports</option>
+              <option value="General" selected>General</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" data-i18n="difficulty">Difficulty</label>
+            <select id="quiz-diff-input" class="form-input">
+              <option value="Easy">Easy</option>
+              <option value="Medium" selected>Medium</option>
+              <option value="Hard">Hard</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" data-i18n="timePerQuestion">Time/Q (sec)</label>
+            <input type="number" id="quiz-time-input" class="form-input" value="30" min="5" max="120">
+          </div>
+        </div>
+      </div>
+
+      <!-- Questions -->
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <h3 style="font-weight:800;" data-i18n="questions">Questions</h3>
+        <div class="flex gap-8">
+          <select id="add-question-type" class="form-input" style="width:auto;padding:8px 12px;font-size:0.82rem;">
+            <option value="multiple_choice" data-i18n="multipleChoice">Multiple Choice</option>
+            <option value="true_false" data-i18n="trueFalse">True / False</option>
+            <option value="fill_blank" data-i18n="fillBlank">Fill in the Blank</option>
+            <option value="matching" data-i18n="matching">Matching</option>
+          </select>
+          <button class="btn btn-primary btn-sm" onclick="QuizEditor.addQuestion()" data-i18n="addQuestion">+ Add</button>
+        </div>
+      </div>
+
+      <div id="questions-editor-list"></div>
+
+      <div class="text-center mt-24 mb-24">
+        <button class="btn btn-primary btn-lg" onclick="QuizEditor.save()" data-i18n="saveQuiz">💾 Save Quiz</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== QUIZ PLAY ===================== -->
+  <div id="screen-play" class="screen">
+    <!-- Booster Selection Modal appears before start -->
+
+    <div class="quiz-play-header">
+      <button class="btn btn-secondary btn-sm" onclick="QuizPlay.quit()" data-i18n="quit">✕ Quit</button>
+
+      <div class="quiz-timer" id="quiz-timer-display">30</div>
+
+      <div class="quiz-progress-wrap">
+        <div class="quiz-progress-bar">
+          <div class="quiz-progress-fill" id="quiz-progress-fill" style="width:0%"></div>
+        </div>
+        <div class="quiz-progress-text">
+          <span id="quiz-q-num">1</span>/<span id="quiz-q-total">10</span>
+          <span style="margin-left:8px;" id="quiz-score-display">0 pts</span>
+        </div>
+      </div>
+
+      <div class="combo-display" id="combo-display">
+        🔥 <span id="combo-count">0</span>x
+      </div>
+    </div>
+
+    <!-- Boosters -->
+    <div class="boosters-bar" id="boosters-bar">
+      <button class="booster-btn" id="booster-5050" onclick="QuizPlay.useBooster('5050')" title="50/50">
+        ½<div class="booster-count" id="booster-5050-count">1</div>
+      </button>
+      <button class="booster-btn" id="booster-time" onclick="QuizPlay.useBooster('time')" title="+10 Sec">
+        ⏱<div class="booster-count" id="booster-time-count">1</div>
+      </button>
+      <button class="booster-btn" id="booster-skip" onclick="QuizPlay.useBooster('skip')" title="Skip">
+        ⏭<div class="booster-count" id="booster-skip-count">1</div>
+      </button>
+      <button class="booster-btn" id="booster-double" onclick="QuizPlay.useBooster('double')" title="Double Points">
+        ×2<div class="booster-count" id="booster-double-count">1</div>
+      </button>
+    </div>
+
+    <div class="quiz-question-area">
+      <img id="question-img" class="question-image hidden" alt="Question image">
+      <div class="question-text" id="question-text"></div>
+      <div id="answers-container"></div>
+      <div id="explanation-box" class="hidden"></div>
+      <div class="text-center mt-16 hidden" id="next-btn-wrap">
+        <button class="btn btn-primary btn-lg" onclick="QuizPlay.nextQuestion()" data-i18n="next">Next →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== RESULTS ===================== -->
+  <div id="screen-results" class="screen">
+    <div class="header">
+      <div></div>
+      <div class="header-logo">🏁 <span data-i18n="results">Results</span></div>
+      <div></div>
+    </div>
+
+    <div class="results-hero">
+      <div id="results-emoji" style="font-size:4rem;margin-bottom:16px;"></div>
+      <div class="results-score" id="results-score">0%</div>
+      <div class="results-grade" id="results-grade"></div>
+    </div>
+
+    <div class="results-stats glass-card-lg" style="padding:20px;max-width:700px;margin:0 auto 24px;">
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;text-align:center;">
+        <div><div class="value font-heavy" id="res-correct" style="font-size:1.4rem;"></div><div class="text-muted" style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.5px;" data-i18n="correct">Correct</div></div>
+        <div><div class="value font-heavy" id="res-wrong" style="font-size:1.4rem;color:var(--error)"></div><div class="text-muted" style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.5px;" data-i18n="wrong">Wrong</div></div>
+        <div><div class="value font-heavy" id="res-time" style="font-size:1.4rem;"></div><div class="text-muted" style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.5px;" data-i18n="timeTaken">Time</div></div>
+        <div><div class="value font-heavy" id="res-xp" style="font-size:1.4rem;color:var(--warning)"></div><div class="text-muted" style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.5px;">XP</div></div>
+      </div>
+    </div>
+
+    <div class="text-center" style="padding:0 24px;display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-bottom:32px;">
+      <button class="btn btn-primary btn-lg" onclick="QuizPlay.replay()" data-i18n="playAgain">🔄 Play Again</button>
+      <button class="btn btn-secondary btn-lg" onclick="App.showScreen('screen-quizzes')" data-i18n="backToQuizzes">📚 Quizzes</button>
+      <button class="btn btn-secondary btn-lg" onclick="App.showScreen('screen-home')" data-i18n="home">🏠 Home</button>
+    </div>
+  </div>
+
+  <!-- ===================== PROFILE ===================== -->
+  <div id="screen-profile" class="screen">
+    <div class="header">
+      <button class="btn btn-secondary btn-sm" onclick="App.goBack()">← <span data-i18n="back">Back</span></button>
+      <div class="header-logo">👤 <span data-i18n="profile">Profile</span></div>
+      <button class="btn btn-danger btn-sm" onclick="Auth.logout()" data-i18n="logout">Logout</button>
+    </div>
+
+    <div class="profile-hero">
+      <div class="profile-avatar-wrap">
+        <div class="profile-avatar" id="profile-avatar-display">👤</div>
+        <div class="profile-frame" id="profile-frame"></div>
+      </div>
+      <div class="profile-name" id="profile-name-display">Player</div>
+      <div class="profile-email" id="profile-email-display">guest@eduquiz.app</div>
+      <div id="profile-rank-badge" class="rank-badge rank-bronze">🥉 Bronze</div>
+      <br>
+      <button class="btn btn-secondary btn-sm mt-8" onclick="ProfileManager.showEditModal()" data-i18n="editProfile">✏️ Edit Profile</button>
+    </div>
+
+    <div class="xp-bar-wrap">
+      <div class="flex justify-between mb-8">
+        <span style="font-weight:700;" id="profile-level-text">Level 1</span>
+        <span class="text-muted" id="profile-xp-text">0 / 500 XP</span>
+      </div>
+      <div class="xp-bar-full"><div class="xp-bar-fill-full" id="profile-xp-fill" style="width:0%"></div></div>
+    </div>
+
+    <div class="profile-stats-grid mt-24">
+      <div class="glass-card profile-stat">
+        <div class="val" id="ps-games">0</div>
+        <div class="lbl" data-i18n="gamesPlayed">Games</div>
+      </div>
+      <div class="glass-card profile-stat">
+        <div class="val" id="ps-wins">0</div>
+        <div class="lbl" data-i18n="wins">Wins</div>
+      </div>
+      <div class="glass-card profile-stat">
+        <div class="val" id="ps-accuracy">0%</div>
+        <div class="lbl" data-i18n="accuracy">Accuracy</div>
+      </div>
+      <div class="glass-card profile-stat">
+        <div class="val" id="ps-quizzes">0</div>
+        <div class="lbl" data-i18n="created">Created</div>
+      </div>
+      <div class="glass-card profile-stat">
+        <div class="val" id="ps-streak">0</div>
+        <div class="lbl" data-i18n="streak">Streak</div>
+      </div>
+      <div class="glass-card profile-stat">
+        <div class="val" id="ps-achievements">0</div>
+        <div class="lbl" data-i18n="achievements">Badges</div>
+      </div>
+    </div>
+
+    <div class="content-wrap mt-24">
+      <h3 style="font-weight:800;margin-bottom:16px;" data-i18n="equippedItems">Equipped Items</h3>
+      <div id="profile-equipped-items" class="flex gap-8" style="flex-wrap:wrap;"></div>
+    </div>
+
+    <div class="content-wrap mt-24 mb-24">
+      <div class="flex gap-8" style="flex-wrap:wrap;">
+        <button class="btn btn-secondary" onclick="App.showScreen('screen-achievements')" data-i18n="achievements">🏅 Achievements</button>
+        <button class="btn btn-secondary" onclick="App.showScreen('screen-shop')" data-i18n="shop">🛒 Shop</button>
+        <button class="btn btn-secondary" onclick="DataManager.exportData()" data-i18n="export">📤 Export</button>
+        <button class="btn btn-secondary" onclick="DataManager.importTrigger()" data-i18n="import">📥 Import</button>
+        <input type="file" id="import-file" accept=".json" style="display:none" onchange="DataManager.importData(event)">
+        <button class="btn btn-secondary" onclick="App.showScreen('screen-settings')" data-i18n="settings">⚙️ Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== MISSIONS ===================== -->
+  <div id="screen-missions" class="screen">
+    <div class="header">
+      <button class="btn btn-secondary btn-sm" onclick="App.goBack()">← <span data-i18n="back">Back</span></button>
+      <div class="header-logo">🎯 <span data-i18n="dailyMissions">Daily Missions</span></div>
+      <div class="text-muted" id="missions-reset-timer" style="font-size:0.78rem;"></div>
+    </div>
+
+    <div class="page-title">
+      <h2 data-i18n="dailyMissions">Daily Missions</h2>
+      <p data-i18n="missionsDesc">Complete missions to earn bonus XP</p>
+    </div>
+
+    <div id="missions-list" class="missions-list"></div>
+  </div>
+
+  <!-- ===================== SHOP ===================== -->
+  <div id="screen-shop" class="screen">
+    <div class="header">
+      <button class="btn btn-secondary btn-sm" onclick="App.goBack()">← <span data-i18n="back">Back</span></button>
+      <div class="header-logo">🛒 <span data-i18n="shop">Shop</span></div>
+      <div class="xp-balance">⭐ <span id="shop-xp-balance">0</span> XP</div>
+    </div>
+
+    <div class="page-title">
+      <h2 data-i18n="shop">Shop</h2>
+      <p data-i18n="shopDesc">Spend your XP on cool items</p>
+    </div>
+
+    <div id="shop-content"></div>
+  </div>
+
+  <!-- ===================== ACHIEVEMENTS ===================== -->
+  <div id="screen-achievements" class="screen">
+    <div class="header">
+      <button class="btn btn-secondary btn-sm" onclick="App.goBack()">← <span data-i18n="back">Back</span></button>
+      <div class="header-logo">🏅 <span data-i18n="achievements">Achievements</span></div>
+      <div id="ach-counter" class="badge">0/30</div>
+    </div>
+
+    <div class="page-title">
+      <h2 data-i18n="achievements">Achievements</h2>
+      <p data-i18n="achievementsDesc">Your milestones and badges</p>
+    </div>
+
+    <!-- Filter -->
+    <div class="content-wrap mb-16">
+      <div class="nav-tabs" style="max-width:400px;">
+        <button class="nav-tab active" onclick="AchievementManager.filterAch('all',this)" data-i18n="all">All</button>
+        <button class="nav-tab" onclick="AchievementManager.filterAch('unlocked',this)" data-i18n="unlocked">Unlocked</button>
+        <button class="nav-tab" onclick="AchievementManager.filterAch('locked',this)" data-i18n="locked">Locked</button>
+      </div>
+    </div>
+
+    <div id="achievements-grid" class="achievements-grid"></div>
+  </div>
+
+  <!-- ===================== LEADERBOARD ===================== -->
+  <div id="screen-leaderboard" class="screen">
+    <div class="header">
+      <button class="btn btn-secondary btn-sm" onclick="App.goBack()">← <span data-i18n="back">Back</span></button>
+      <div class="header-logo">🏆 <span data-i18n="leaderboard">Leaderboard</span></div>
+      <div></div>
+    </div>
+
+    <div class="page-title">
+      <h2 data-i18n="leaderboard">Leaderboard</h2>
+      <p data-i18n="leaderboardDesc">Top players worldwide</p>
+    </div>
+
+    <div class="content-wrap mb-16">
+      <div class="nav-tabs">
+        <button class="nav-tab active" onclick="LeaderboardManager.setTab('global',this)" data-i18n="global">Global</button>
+        <button class="nav-tab" onclick="LeaderboardManager.setTab('weekly',this)" data-i18n="weekly">Weekly</button>
+        <button class="nav-tab" onclick="LeaderboardManager.setTab('monthly',this)" data-i18n="monthly">Monthly</button>
+        <button class="nav-tab" onclick="LeaderboardManager.setTab('friends',this)" data-i18n="friends">Friends</button>
+      </div>
+    </div>
+
+    <div id="leaderboard-list" class="leaderboard-list"></div>
+  </div>
+
+  <!-- ===================== ANALYTICS ===================== -->
+  <div id="screen-analytics" class="screen">
+    <div class="header">
+      <button class="btn btn-secondary btn-sm" onclick="App.goBack()">← <span data-i18n="back">Back</span></button>
+      <div class="header-logo">📊 <span data-i18n="analytics">Analytics</span></div>
+      <div></div>
+    </div>
+
+    <div class="page-title">
+      <h2 data-i18n="analytics">Analytics</h2>
+      <p data-i18n="analyticsDesc">Track your learning progress</p>
+    </div>
+
+    <div id="analytics-content" class="analytics-grid"></div>
+  </div>
+
+  <!-- ===================== MULTIPLAYER ===================== -->
+  <div id="screen-multiplayer" class="screen">
+    <div class="header">
+      <button class="btn btn-secondary btn-sm" onclick="App.goBack()">← <span data-i18n="back">Back</span></button>
+      <div class="header-logo">⚔️ <span data-i18n="multiplayer">Multiplayer</span></div>
+      <div></div>
+    </div>
+
+    <div class="page-title">
+      <h2 data-i18n="multiplayer">Multiplayer</h2>
+      <p data-i18n="multiplayerDesc">Challenge other players</p>
+    </div>
+
+    <div id="multiplayer-content" class="content-wrap"></div>
+  </div>
+
+  <!-- ===================== AI GENERATOR ===================== -->
+  <div id="screen-ai-gen" class="screen">
+    <div class="header">
+      <button class="btn btn-secondary btn-sm" onclick="App.goBack()">← <span data-i18n="back">Back</span></button>
+      <div class="header-logo">🤖 <span data-i18n="aiGenerator">AI Generator</span></div>
+      <div></div>
+    </div>
+
+    <div class="page-title">
+      <h2 data-i18n="aiGenerator">AI Generator</h2>
+      <p data-i18n="aiGeneratorDesc">Create quizzes with AI magic</p>
+    </div>
+
+    <div class="ai-card">
+      <div class="glass-card-lg" style="padding:24px;margin-bottom:16px;">
+        <h3 style="font-weight:800;margin-bottom:16px;" data-i18n="generateFromTopic">Generate from Topic</h3>
+        <div class="form-group">
+          <label class="form-label" data-i18n="topic">Topic</label>
+          <input type="text" id="ai-topic" class="form-input" data-i18n-placeholder="topicPlaceholder">
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" data-i18n="difficulty">Difficulty</label>
+            <select id="ai-difficulty" class="form-input">
+              <option value="Easy">Easy</option>
+              <option value="Medium" selected>Medium</option>
+              <option value="Hard">Hard</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" data-i18n="questionCount">Questions</label>
+            <input type="number" id="ai-count" class="form-input" value="10" min="3" max="30">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" data-i18n="type">Type</label>
+            <select id="ai-type" class="form-input">
+              <option value="multiple_choice" data-i18n="multipleChoice">Multiple Choice</option>
+              <option value="true_false" data-i18n="trueFalse">True / False</option>
+              <option value="mixed" data-i18n="mixed">Mixed</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-full mt-16" onclick="AIGenerator.generate()" data-i18n="generateQuiz">🤖 Generate Quiz</button>
+      </div>
+
+      <div class="glass-card-lg" style="padding:24px;margin-bottom:16px;">
+        <h3 style="font-weight:800;margin-bottom:16px;" data-i18n="generateFromText">Generate from Text</h3>
+        <div class="form-group">
+          <label class="form-label" data-i18n="pasteText">Paste your text</label>
+          <textarea id="ai-text-input" class="form-input" rows="6" data-i18n-placeholder="textInputPlaceholder"></textarea>
+        </div>
+        <button class="btn btn-secondary btn-full" onclick="AIGenerator.generateFromText()" data-i18n="generateFromText">📄 Generate from Text</button>
+      </div>
+
+      <div id="ai-preview"></div>
+    </div>
+  </div>
+
+  <!-- ===================== REPEAT MISTAKES ===================== -->
+  <div id="screen-mistakes" class="screen">
+    <div class="header">
+      <button class="btn btn-secondary btn-sm" onclick="App.goBack()">← <span data-i18n="back">Back</span></button>
+      <div class="header-logo">🔁 <span data-i18n="repeatMistakes">Repeat Mistakes</span></div>
+      <div></div>
+    </div>
+
+    <div class="page-title">
+      <h2 data-i18n="repeatMistakes">Repeat Mistakes</h2>
+      <p data-i18n="repeatMistakesDesc">Review and learn from your errors</p>
+    </div>
+
+    <div id="mistakes-content" class="content-wrap"></div>
+  </div>
+
+  <!-- ===================== SETTINGS ===================== -->
+  <div id="screen-settings" class="screen">
+    <div class="header">
+      <button class="btn btn-secondary btn-sm" onclick="App.goBack()">← <span data-i18n="back">Back</span></button>
+      <div class="header-logo">⚙️ <span data-i18n="settings">Settings</span></div>
+      <div></div>
+    </div>
+
+    <div class="page-title">
+      <h2 data-i18n="settings">Settings</h2>
+      <p data-i18n="settingsDesc">Customize your experience</p>
+    </div>
+
+    <div class="settings-list">
+      <div class="settings-item glass-card">
+        <div class="settings-item-info">
+          <div class="settings-icon">🌙</div>
+          <div>
+            <div class="settings-label" data-i18n="darkMode">Dark Mode</div>
+            <div class="settings-desc" data-i18n="darkModeDesc">Toggle dark/light theme</div>
+          </div>
+        </div>
+        <button class="toggle" id="dark-mode-toggle" onclick="App.toggleTheme()"></button>
+      </div>
+
+      <div class="settings-item glass-card">
+        <div class="settings-item-info">
+          <div class="settings-icon">🎵</div>
+          <div>
+            <div class="settings-label" data-i18n="music">Music</div>
+            <div class="settings-desc" data-i18n="musicDesc">Background music</div>
+          </div>
+        </div>
+        <button class="toggle" id="music-toggle" onclick="Audio.toggleMusic()"></button>
+      </div>
+
+      <div class="settings-item glass-card">
+        <div class="settings-item-info">
+          <div class="settings-icon">🔊</div>
+          <div>
+            <div class="settings-label" data-i18n="soundEffects">Sound Effects</div>
+            <div class="settings-desc" data-i18n="soundEffectsDesc">Game sound effects</div>
+          </div>
+        </div>
+        <button class="toggle" id="sfx-toggle" onclick="Audio.toggleSFX()"></button>
+      </div>
+
+      <div class="settings-item glass-card" style="flex-direction:column;align-items:flex-start;gap:12px;">
+        <div class="settings-item-info">
+          <div class="settings-icon">🔈</div>
+          <div>
+            <div class="settings-label" data-i18n="volume">Volume</div>
+          </div>
+        </div>
+        <input type="range" id="volume-slider" min="0" max="100" value="50" oninput="Audio.setVolume(this.value)" style="width:100%;">
+      </div>
+
+      <div class="settings-item glass-card">
+        <div class="settings-item-info">
+          <div class="settings-icon">🌐</div>
+          <div>
+            <div class="settings-label" data-i18n="language">Language</div>
+            <div class="settings-desc" data-i18n="languageDesc">App language</div>
+          </div>
+        </div>
+        <select class="form-input" style="width:auto;" onchange="App.setLang(this.value)" id="lang-select">
+          <option value="en">English</option>
+          <option value="ru">Русский</option>
+          <option value="kz">Қазақша</option>
+        </select>
+      </div>
+
+      <div class="settings-item glass-card">
+        <div class="settings-item-info">
+          <div class="settings-icon">🗑️</div>
+          <div>
+            <div class="settings-label" data-i18n="resetData">Reset Data</div>
+            <div class="settings-desc" data-i18n="resetDataDesc">Clear all progress</div>
+          </div>
+        </div>
+        <button class="btn btn-danger btn-sm" onclick="DataManager.resetData()" data-i18n="reset">Reset</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /#app -->
+
+<!-- ===================== BOTTOM NAV ===================== -->
+<nav class="bottom-nav" id="bottom-nav">
+  <div class="bottom-nav-items">
+    <button class="bottom-nav-item active" data-screen="screen-home" onclick="App.bottomNav('screen-home',this)">
+      <span class="nav-icon">🏠</span>
+      <span class="nav-label" data-i18n="home">Home</span>
+    </button>
+    <button class="bottom-nav-item" data-screen="screen-quizzes" onclick="App.bottomNav('screen-quizzes',this)">
+      <span class="nav-icon">📚</span>
+      <span class="nav-label" data-i18n="quizzes">Quizzes</span>
+    </button>
+    <button class="bottom-nav-item" data-screen="screen-missions" onclick="App.bottomNav('screen-missions',this)">
+      <span class="nav-icon">🎯</span>
+      <span class="nav-label" data-i18n="missions">Missions</span>
+    </button>
+    <button class="bottom-nav-item" data-screen="screen-leaderboard" onclick="App.bottomNav('screen-leaderboard',this)">
+      <span class="nav-icon">🏆</span>
+      <span class="nav-label" data-i18n="leaderboard">LB</span>
+    </button>
+    <button class="bottom-nav-item" data-screen="screen-profile" onclick="App.bottomNav('screen-profile',this)">
+      <span class="nav-icon">👤</span>
+      <span class="nav-label" data-i18n="profile">Profile</span>
+    </button>
+  </div>
+</nav>
+
+<!-- ===================== MODALS ===================== -->
+
+<!-- Edit Profile Modal -->
+<div class="modal-overlay" id="modal-edit-profile">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title" data-i18n="editProfile">Edit Profile</div>
+      <button class="modal-close" onclick="App.closeModal('modal-edit-profile')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label" data-i18n="username">Username</label>
+        <input type="text" id="edit-username" class="form-input">
+      </div>
+      <div class="form-group">
+        <label class="form-label" data-i18n="currentPassword">Current Password</label>
+        <input type="password" id="edit-current-pass" class="form-input" data-i18n-placeholder="currentPassPlaceholder">
+      </div>
+      <div class="form-group">
+        <label class="form-label" data-i18n="newPassword">New Password (optional)</label>
+        <input type="password" id="edit-new-pass" class="form-input" data-i18n-placeholder="newPassPlaceholder">
+      </div>
+      <button class="btn btn-primary btn-full" onclick="ProfileManager.saveProfile()" data-i18n="saveChanges">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- Booster Pre-Game Modal -->
+<div class="modal-overlay" id="modal-boosters">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title" data-i18n="chooseBoosters">Choose Boosters</div>
+      <button class="modal-close" onclick="QuizPlay.startWithBoosters()">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="text-muted mb-16" style="font-size:0.85rem;" data-i18n="boosterDesc">Select boosters to use during the quiz. Each can be used once.</p>
+      <div id="booster-selection" class="flex gap-8" style="flex-wrap:wrap;margin-bottom:20px;"></div>
+      <button class="btn btn-primary btn-full btn-lg" onclick="QuizPlay.startWithBoosters()" data-i18n="startQuiz">🚀 Start Quiz</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Modal -->
+<div class="modal-overlay" id="modal-confirm">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title" id="confirm-title">Confirm</div>
+      <button class="modal-close" onclick="App.closeModal('modal-confirm')">✕</button>
+    </div>
+    <div class="modal-body">
+      <p id="confirm-message" style="margin-bottom:20px;color:var(--text-secondary);"></p>
+      <div class="flex gap-8">
+        <button class="btn btn-secondary flex-1" onclick="App.closeModal('modal-confirm')" data-i18n="cancel">Cancel</button>
+        <button class="btn btn-danger flex-1" id="confirm-ok-btn" data-i18n="confirm">Confirm</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Room Modal -->
+<div class="modal-overlay" id="modal-room">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title" id="room-modal-title" data-i18n="gameRoom">Game Room</div>
+      <button class="modal-close" onclick="App.closeModal('modal-room')">✕</button>
+    </div>
+    <div class="modal-body" id="room-modal-body"></div>
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
